@@ -8,7 +8,7 @@ foreach ($line in Get-Content (Join-Path $PSScriptRoot '..\.env')) {
     if ($line -match '^\s*([A-Z_]+)=(.*)$') { $settings[$Matches[1]] = $Matches[2].Trim() }
 }
 if (-not $settings.AGENT_TOKEN) { throw 'Set AGENT_TOKEN in .env first.' }
-$port = if ($settings.PORT) { $settings.PORT } else { '8080' }
+$port = '8080'
 if ($env:AGENT_PORT) { $port = $env:AGENT_PORT }
 $url = "http://localhost:$port/api/agent/report"
 

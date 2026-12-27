@@ -22,7 +22,7 @@ Only the frontend is reachable from outside Docker.
 
 ## Good to know
 
-- **Other devices:** by default only this computer can open the dashboard. Create the administrator account first, then set `BIND_ADDRESS=0.0.0.0` in `.env` and start it again. For access from the internet, put it behind HTTPS.
+- **Other devices:** every device in your network can open the dashboard at `http://<IP of this computer>:8080`. Create the administrator account right after the first start, before someone else does. For access from the internet, put it behind HTTPS.
 - **Internet:** response time is measured every 30 seconds against Cloudflare, or Google if that fails.
 - **Logos:** a tile gets its logo from the service name (Jellyfin, Proxmox, Pi-hole and about 80 more, listed in `frontend/src/serviceIcons.ts`). Other names get a coloured letter.
 - **Services:** checked every minute. Any answer below HTTP 500 counts as online. `localhost` means the computer running Docker. Use IP addresses if a local name such as `nas.local` is not found.

@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: homeDashboard
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/homedashboard}
+    username: ${DB_USER:homedashboard}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  task:
+    scheduling:
+      pool:
+        size: 4
+
+server:
+  forward-headers-strategy: native
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        http-only: true
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  # Shared with agent/agent.ps1. Reports are refused while this is empty.
+  agent-token: ${AGENT_TOKEN:}
+  monitoring:
+    enabled: true
+    service-check-interval: 60s
+    internet-check-interval: 30s
+    # Inside Docker "localhost" is the container itself, so health checks for
+    # localhost are sent to this host instead. Leave empty outside Docker.
+    localhost-alias: ${LOCALHOST_ALIAS:}

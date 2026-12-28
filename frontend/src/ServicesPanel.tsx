@@ -23,14 +23,15 @@ export function ServicesPanel({ admin, services, error, refresh }: Props) {
           {admin && <button className="button primary" onClick={() => setEditing('new')}>Add service</button>}
         </div>
       )}
-      {[...groups].map(([category, items], index) => (
+      {groups.size > 0 && (
+        <div className="services-head">
+          <h2>Services</h2>
+          {admin && <button className="button primary" onClick={() => setEditing('new')}>Add service</button>}
+        </div>
+      )}
+      {[...groups].map(([category, items]) => (
         <div className="group" key={category} style={{ '--tiles': items.length } as CSSProperties}>
-          <div className="group-head">
-            <h2 title={category}>{category}</h2>
-            {admin && index === 0 && (
-              <button className="button primary" onClick={() => setEditing('new')}>Add service</button>
-            )}
-          </div>
+          <h3 title={category}>{category}</h3>
           <ul className="tiles">
             {items.map((service) => (
               <ServiceTile key={service.id} service={service} onEdit={admin ? () => setEditing(service) : undefined} />

@@ -3,6 +3,7 @@ import http.client
 import json
 import os
 import socket
+import urllib.error
 import urllib.request
 
 
@@ -46,9 +47,15 @@ def main():
     if not token:
         raise SystemExit("Set AGENT_TOKEN in .env first.")
     ports = published_ports(running_containers())
-    request = urllib.request.Request(os.environ["REPORT_URL"], json.dumps({"ports": ports}).encode(), headers={
+    url = os.environ["REPORT_URL"]
+    request = urllib.request.Request(url, json.dumps({"ports": ports}).encode(), headers={
         "Content-Type": "application/json", "X-Agent-Token": token})
-    urllib.request.urlopen(request, timeout=20).close()
+    try:
+        urllib.request.urlopen(request, timeout=20).close()
+    except urllib.error.HTTPError as error:
+        raise SystemExit(f"The dashboard at {url} answered with error {error.code}. Check AGENT_TOKEN in .env.")
+    except OSError as error:
+        raise SystemExit(f"Can't reach the dashboard at {url}: {error}. Check DASHBOARD_ADDRESS in .env.")
     print(f"Reported {len(ports)} ports.")
 
 

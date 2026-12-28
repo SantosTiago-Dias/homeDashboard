@@ -1,5 +1,6 @@
 package com.example.homedashboard;
 
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 
 import static org.hamcrest.Matchers.containsString;
@@ -27,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Runs the whole API against a real PostgreSQL started by Testcontainers. Docker must be running. */
-@SpringBootTest(properties = {"app.monitoring.enabled=false", "app.agent-token=test-token"})
+@SpringBootTest(properties = {"app.monitoring.enabled=false", "app.agent-token=test-token",
+        "app.port-logs-url=http://127.0.0.1:18090"})
 @AutoConfigureMockMvc
 class HomeDashboardApplicationTests {
 
@@ -87,6 +90,7 @@ class HomeDashboardApplicationTests {
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/services/1").session(guest).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(get("/api/ports").session(guest)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/ports/22/logs").session(guest)).andExpect(status().isForbidden());
         mvc.perform(get("/api/errors").session(guest)).andExpect(status().isForbidden());
         mvc.perform(get("/api/users").session(guest)).andExpect(status().isForbidden());
     }
@@ -173,6 +177,33 @@ class HomeDashboardApplicationTests {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].container").value("web"))
                 .andExpect(jsonPath("$[0].port").value(8080));
+    }
+
+    @Test
+    void portLogsComeFromTheAgent() throws Exception {
+        mvc.perform(get("/api/ports/22/logs")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/ports/22/logs").session(admin)).andExpect(status().isBadGateway());
+
+        HttpServer agent = HttpServer.create(new InetSocketAddress("127.0.0.1", 18090), 0);
+        agent.createContext("/", exchange -> {
+            boolean known = exchange.getRequestURI().getPath().equals("/logs/22")
+                    && "test-token".equals(exchange.getRequestHeaders().getFirst("X-Agent-Token"));
+            byte[] body = "{\"name\":\"sshd\",\"source\":\"ssh.service\",\"text\":\"Accepted\"}".getBytes();
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(known ? 200 : 404, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        agent.start();
+        try {
+            mvc.perform(get("/api/ports/22/logs").session(admin))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.name").value("sshd"))
+                    .andExpect(jsonPath("$.text").value("Accepted"));
+            mvc.perform(get("/api/ports/23/logs").session(admin)).andExpect(status().isNotFound());
+        } finally {
+            agent.stop(0);
+        }
     }
 
     @Test

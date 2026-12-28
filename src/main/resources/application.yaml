@@ -32,6 +32,8 @@ management:
 app:
   # Shared with agent/agent.py. Reports are refused while this is empty.
   agent-token: ${AGENT_TOKEN:}
+  # Where agent/agent.py answers when someone opens the logs of a port.
+  port-logs-url: ${PORT_LOGS_URL:http://localhost:8090}
   monitoring:
     enabled: true
     service-check-interval: 60s

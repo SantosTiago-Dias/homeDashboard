@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -21,10 +22,12 @@ import java.util.List;
 class AgentController {
 
     private final PortRepository ports;
+    private final PortLogClient logs;
     private final byte[] token;
 
-    AgentController(PortRepository ports, @Value("${app.agent-token}") String token) {
+    AgentController(PortRepository ports, PortLogClient logs, @Value("${app.agent-token}") String token) {
         this.ports = ports;
+        this.logs = logs;
         this.token = token.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -44,5 +47,12 @@ class AgentController {
     @PreAuthorize("hasRole('ADMIN')")
     List<Port> ports() {
         return ports.findAll();
+    }
+
+    /** Administrators only: logs can contain addresses, user names and secrets. */
+    @GetMapping("/api/ports/{port}/logs")
+    @PreAuthorize("hasRole('ADMIN')")
+    PortLogs logs(@PathVariable int port) {
+        return logs.read(port);
     }
 }

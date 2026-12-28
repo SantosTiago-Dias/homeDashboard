@@ -11,7 +11,7 @@ import java.util.List;
 /** What agent/agent.py sends. */
 record AgentReport(@NotNull List<@Valid @NotNull Port> ports) {
 
-    /** A port that a Docker container has published on this computer. */
+    /** An open port of this computer. The container is the program name if the port does not belong to Docker. */
     record Port(@NotBlank String container, @Min(1) @Max(65535) int port, boolean openToNetwork) {
     }
 }

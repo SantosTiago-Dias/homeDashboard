@@ -32,6 +32,7 @@ export type ServerStatus = {
   uptimeSeconds: number | null
 }
 export type ContainerPort = { container: string; port: number; openToNetwork: boolean }
+export type PortLogs = { name: string; source: string; text: string }
 export type ErrorSource = 'SERVICE' | 'INTERNET' | 'COMPUTER' | 'DASHBOARD'
 export type ErrorEntry = {
   id: number
@@ -100,6 +101,7 @@ export const api = {
 
   internet: (range: Range) => request<Internet>('GET', `/internet?range=${range}`),
   ports: () => request<ContainerPort[]>('GET', '/ports'),
+  portLogs: (port: number) => request<PortLogs>('GET', `/ports/${port}/logs`),
   server: () => request<ServerStatus>('GET', '/server'),
 
   errors: () => request<ErrorEntry[]>('GET', '/errors'),

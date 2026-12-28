@@ -4,6 +4,7 @@ import { api, type CurrentUser, type Internet, type Service } from './api'
 import { ErrorPanel } from './ErrorPanel'
 import { usePolling } from './hooks'
 import { InternetPanel, RANGES } from './InternetPanel'
+import { NetworkPanel } from './NetworkPanel'
 import { PortsPanel } from './PortsPanel'
 import { phaseOf, Scene } from './Scene'
 import { ServerPanel } from './ServerPanel'
@@ -78,6 +79,7 @@ export function Dashboard({ user, onSignOut }: { user: CurrentUser; onSignOut: (
             loaded={internet.data} error={internet.error} />
           <ServerPanel />
         </div>
+        <NetworkPanel services={services.data ?? []} />
         {user.admin && <ErrorPanel />}
         {user.admin && <PortsPanel services={services.data ?? []} />}
       </main>

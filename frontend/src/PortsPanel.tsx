@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { api, type ContainerPort, type Service } from './api'
+import { PortLogsDialog } from './PortLogsDialog'
 import { usePolling } from './hooks'
 import { ServiceIcon } from './ServiceIcon'
 
@@ -33,13 +35,14 @@ function portsByDevice(containers: ContainerPort[], services: Service[]) {
 
 export function PortsPanel({ services }: { services: Service[] }) {
   const { data, error } = usePolling(api.ports, 60_000)
+  const [openPort, setOpenPort] = useState<number>()
   const devices = portsByDevice(data ?? [], services)
 
   return (
     <section className="card ports-panel" aria-labelledby="ports-title">
       <div className="card-head">
         <h2 id="ports-title">Ports and services</h2>
-        <p>Docker ports are updated every day at 03:00</p>
+        <p>Select a port to see its logs. The list is updated every day at 03:00</p>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {data && !devices.length && <p className="hint">No ports yet. Add a service, or run the agent container.</p>}
@@ -50,10 +53,14 @@ export function PortsPanel({ services }: { services: Service[] }) {
             <ul>
               {rows.map((row) => (
                 <li key={`${row.port} ${row.container?.container}`} className="port-row">
-                  <span className={row.container && !row.container.openToNetwork ? 'port local' : 'port'}
-                    title={row.container && !row.container.openToNetwork ? 'Only this computer can reach it' : undefined}>
-                    {row.port}
-                  </span>
+                  {row.container ? (
+                    <button className={row.container.openToNetwork ? 'port' : 'port local'}
+                      aria-label={`Logs of port ${row.port}, ${row.container.container}`}
+                      title={row.container.openToNetwork ? 'Show logs' : 'Show logs. Only this computer can reach this port'}
+                      onClick={() => setOpenPort(row.port)}>
+                      {row.port}
+                    </button>
+                  ) : <span className="port">{row.port}</span>}
                   <div className="port-users">
                     {row.container && <span className="port-container">{row.container.container}</span>}
                     {row.services.map((service) => (
@@ -69,6 +76,7 @@ export function PortsPanel({ services }: { services: Service[] }) {
           </li>
         ))}
       </ul>
+      {openPort !== undefined && <PortLogsDialog port={openPort} onClose={() => setOpenPort(undefined)} />}
     </section>
   )
 }

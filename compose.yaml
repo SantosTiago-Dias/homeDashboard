@@ -1,5 +1,18 @@
 name: home-dashboard
 
+# What the agent needs to see the ports, programs and logs of this computer and not only its own.
+x-host-access: &host-access
+  build: agent
+  pid: host
+  cap_add:
+    - SYS_PTRACE
+  security_opt:
+    - apparmor:unconfined
+  volumes:
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    - /var/log:/var/log:ro
+    - /run/log:/run/log:ro
+
 services:
   database:
     image: postgres:18-alpine
@@ -25,6 +38,7 @@ services:
       DB_URL: jdbc:postgresql://database:5432/homedashboard
       DB_PASSWORD: ${DB_PASSWORD}
       AGENT_TOKEN: ${AGENT_TOKEN:-}
+      PORT_LOGS_URL: http://port-logs:8090
       LOCALHOST_ALIAS: host.docker.internal
     extra_hosts:
       - host.docker.internal:host-gateway
@@ -43,9 +57,9 @@ services:
     ports:
       - "82:80"
 
-  # Reports the ports of all containers once and stops. Ofelia starts it again every day.
+  # Reports all open ports once and stops. Ofelia starts it again every day.
   agent:
-    build: agent
+    <<: *host-access
     container_name: home-dashboard-agent
     restart: "no"
     depends_on:
@@ -54,8 +68,15 @@ services:
     environment:
       AGENT_TOKEN: ${AGENT_TOKEN:-}
       REPORT_URL: http://${DASHBOARD_ADDRESS:-backend:8080}/api/agent/report
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # Reads the logs of a port when someone opens them in the dashboard. Not reachable from outside Docker.
+  port-logs:
+    <<: *host-access
+    command: python /agent.py serve
+    init: true
+    restart: unless-stopped
+    environment:
+      AGENT_TOKEN: ${AGENT_TOKEN:-}
 
   # The schedule is in agent/ofelia.ini.
   ofelia:

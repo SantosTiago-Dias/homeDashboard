@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Service } from './api'
 import { ServiceDialog } from './ServiceDialog'
 import { ServiceIcon } from './ServiceIcon'
@@ -24,9 +24,9 @@ export function ServicesPanel({ admin, services, error, refresh }: Props) {
         </div>
       )}
       {[...groups].map(([category, items], index) => (
-        <div className="group" key={category}>
+        <div className="group" key={category} style={{ '--tiles': items.length } as CSSProperties}>
           <div className="group-head">
-            <h2>{category}</h2>
+            <h2 title={category}>{category}</h2>
             {admin && index === 0 && (
               <button className="button primary" onClick={() => setEditing('new')}>Add service</button>
             )}

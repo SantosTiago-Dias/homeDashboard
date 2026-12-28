@@ -4,7 +4,7 @@ import { api, type CurrentUser, type Internet, type Service } from './api'
 import { ErrorPanel } from './ErrorPanel'
 import { usePolling } from './hooks'
 import { InternetPanel, RANGES } from './InternetPanel'
-import { NetworkPanel } from './NetworkPanel'
+import { PortsPanel } from './PortsPanel'
 import { phaseOf, Scene } from './Scene'
 import { ServerPanel } from './ServerPanel'
 import { ServicesPanel } from './ServicesPanel'
@@ -79,7 +79,7 @@ export function Dashboard({ user, onSignOut }: { user: CurrentUser; onSignOut: (
           <ServerPanel />
         </div>
         {user.admin && <ErrorPanel />}
-        {user.admin && <NetworkPanel connection={connection} />}
+        {user.admin && <PortsPanel services={services.data ?? []} />}
       </main>
       {dialog === 'people' && <PeopleDialog me={user.username} onClose={() => setDialog(undefined)} />}
       {dialog === 'password' && <PasswordDialog onClose={() => setDialog(undefined)} />}

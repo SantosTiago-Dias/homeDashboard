@@ -51,7 +51,7 @@ class HomeDashboardApplicationTests {
 
     @BeforeEach
     void setUpAdmin() throws Exception {
-        jdbc.sql("TRUNCATE app_user, lab_service, service_check, internet_sample, error_entry").update();
+        jdbc.sql("TRUNCATE app_user, lab_service, service_check, internet_sample, error_entry, container_port").update();
         mvc.perform(json(post("/api/auth/setup"), credentials("Admin"))).andExpect(status().isCreated());
         admin = login("admin");
     }
@@ -86,7 +86,7 @@ class HomeDashboardApplicationTests {
         mvc.perform(json(post("/api/services").session(guest), service("NAS", "http://nas", "")))
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/services/1").session(guest).with(csrf())).andExpect(status().isForbidden());
-        mvc.perform(get("/api/network").session(guest)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/ports").session(guest)).andExpect(status().isForbidden());
         mvc.perform(get("/api/errors").session(guest)).andExpect(status().isForbidden());
         mvc.perform(get("/api/users").session(guest)).andExpect(status().isForbidden());
     }
@@ -156,24 +156,23 @@ class HomeDashboardApplicationTests {
     @Test
     void agentReportNeedsTheTokenAndIsShown() throws Exception {
         String report = """
-                {"server": {"computer": "MY-PC", "cpuPercent": 12.5, "cpuThreads": 8, "memoryUsedBytes": 1,
-                            "memoryTotalBytes": 2, "diskUsedBytes": 3, "diskTotalBytes": 4, "uptimeSeconds": 5},
-                 "internet": {"adapter": "WiFi", "address": "192.168.1.5", "gateway": "192.168.1.1"},
-                 "programs": [{"name": "nginx", "system": false, "internetConnections": 2,
-                               "ports": [{"port": 80, "openToNetwork": true, "clients": ["192.168.1.9"]}]}]}
+                {"ports": [{"container": "web", "port": 8080, "openToNetwork": true}]}
                 """;
         mvc.perform(post("/api/agent/report").contentType(MediaType.APPLICATION_JSON).content(report)
                 .header("X-Agent-Token", "wrong")).andExpect(status().isForbidden());
         mvc.perform(post("/api/agent/report").contentType(MediaType.APPLICATION_JSON).content(report))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/agent/report").contentType(MediaType.APPLICATION_JSON).content(report)
-                .header("X-Agent-Token", "test-token")).andExpect(status().isNoContent());
+        // The second report replaces the first.
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/api/agent/report").contentType(MediaType.APPLICATION_JSON).content(report)
+                    .header("X-Agent-Token", "test-token")).andExpect(status().isNoContent());
+        }
 
-        mvc.perform(get("/api/server").session(admin)).andExpect(jsonPath("$.computer").value("MY-PC"));
-        mvc.perform(get("/api/network").session(admin))
-                .andExpect(jsonPath("$.internet.adapter").value("WiFi"))
-                .andExpect(jsonPath("$.programs[0].ports[0].port").value(80))
-                .andExpect(jsonPath("$.programs[0].ports[0].clients[0]").value("192.168.1.9"));
+        mvc.perform(get("/api/ports")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/ports").session(admin))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].container").value("web"))
+                .andExpect(jsonPath("$[0].port").value(8080));
     }
 
     @Test
@@ -196,30 +195,6 @@ class HomeDashboardApplicationTests {
         mvc.perform(get("/api/errors").session(admin))
                 .andExpect(jsonPath("$[0].ongoing").value(false))
                 .andExpect(jsonPath("$[0].endedAt").isNotEmpty());
-    }
-
-    @Test
-    void windowsErrorsAreStoredOnceAndStayCleared() throws Exception {
-        String report = """
-                {"server": {"computer": "MY-PC", "cpuPercent": 1, "cpuThreads": 8, "memoryUsedBytes": 1,
-                            "memoryTotalBytes": 2, "diskUsedBytes": 3, "diskTotalBytes": 4, "uptimeSeconds": 5},
-                 "programs": [],
-                 "errors": [{"log": "System", "id": 7, "program": "Disk", "message": "[11:49:43:177] Bad\\u0000 block\\nMore",
-                             "time": "2026-12-27T10:00:00.1234567Z"}]}
-                """;
-        for (int i = 0; i < 2; i++) {
-            mvc.perform(post("/api/agent/report").contentType(MediaType.APPLICATION_JSON).content(report)
-                    .header("X-Agent-Token", "test-token")).andExpect(status().isNoContent());
-        }
-        mvc.perform(get("/api/errors").session(admin))
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].source").value("COMPUTER"))
-                .andExpect(jsonPath("$[0].message").value("Disk: Bad block"));
-
-        mvc.perform(delete("/api/errors").session(admin).with(csrf())).andExpect(status().isNoContent());
-        mvc.perform(post("/api/agent/report").contentType(MediaType.APPLICATION_JSON).content(report)
-                .header("X-Agent-Token", "test-token")).andExpect(status().isNoContent());
-        mvc.perform(get("/api/errors").session(admin)).andExpect(jsonPath("$.length()").value(0));
     }
 
     private MockHttpSession login(String username) throws Exception {

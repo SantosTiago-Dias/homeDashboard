@@ -30,7 +30,7 @@ management:
         include: health
 
 app:
-  # Shared with agent/agent.ps1. Reports are refused while this is empty.
+  # Shared with agent/agent.py. Reports are refused while this is empty.
   agent-token: ${AGENT_TOKEN:}
   monitoring:
     enabled: true

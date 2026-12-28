@@ -5,7 +5,7 @@ public enum ErrorSource {
     SERVICE,
     /** The internet could not be reached. */
     INTERNET,
-    /** The Windows event log, sent by the agent. */
+    /** The Windows event log. No longer collected, but older entries may still be stored. */
     COMPUTER,
     /** The dashboard's own backend. */
     DASHBOARD

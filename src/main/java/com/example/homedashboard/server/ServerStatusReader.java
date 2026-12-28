@@ -38,7 +38,6 @@ class ServerStatusReader {
         }
         File disk = new File("/");
         return new ServerStatus(
-                null,
                 Math.max(0, os.getCpuLoad()) * 100,
                 os.getAvailableProcessors(),
                 memoryTotal - memoryAvailable,

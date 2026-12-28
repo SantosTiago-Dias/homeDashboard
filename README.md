@@ -16,6 +16,8 @@ Stop it with `docker compose down`. The data stays in a Docker volume; `docker c
 |---|---|---|
 | `frontend` | React + TypeScript, served by nginx, which also forwards `/api` to the backend | `frontend/` |
 | `backend` | Spring Boot API and background checks | `src/` |
+| `agent` | Reports the ports of all containers, then stops | `agent/` |
+| `ofelia` | Starts the agent every day at 03:00 | `agent/ofelia.ini` |
 | `database` | PostgreSQL. Tables are created by Flyway | `src/main/resources/db/migration/` |
 
 Only the frontend is reachable from outside Docker.
@@ -26,9 +28,10 @@ Only the frontend is reachable from outside Docker.
 - **Internet:** response time is measured every 30 seconds against Cloudflare, or Google if that fails.
 - **Logos:** a tile gets its logo from the service name (Jellyfin, Proxmox, Pi-hole and about 80 more, listed in `frontend/src/serviceIcons.ts`). Other names get a coloured letter.
 - **Services:** checked every minute. Any answer below HTTP 500 counts as online. `localhost` means the computer running Docker. Use IP addresses if a local name such as `nas.local` is not found.
-- **Server and ports:** a container cannot see Windows itself, so `agent/agent.ps1` runs on Windows and reports every 10 seconds. Set `AGENT_TOKEN` in `.env`, then double-click `agent/start-agent.cmd`. To start it with Windows, put a shortcut to that file in the folder that opens with Win+R, `shell:startup`. Without the agent the server card shows the machine Docker runs on and the ports map is empty.
-- **Errors:** the log collects service and internet outages, errors from the Windows event log (needs the agent) and errors in the dashboard's backend. Entries are kept for 30 days. Only the administrator can see it.
-- **Ports map:** shows TCP ports and is only visible to the administrator.
+- **Agent:** needs `AGENT_TOKEN` in `.env`. It runs when you start the dashboard and every day at 03:00, or whenever you run `docker compose up agent`. A run is skipped if the computer is off or asleep at that time. The time is in `agent/ofelia.ini`, the time zone in `compose.yaml`. Both containers can use the Docker socket, which gives full control over Docker.
+- **Server card:** shows the machine Docker runs on. With Docker Desktop, that is its Linux machine and not Windows.
+- **Errors:** the log collects service and internet outages and errors in the dashboard's backend. Entries are kept for 30 days. Only the administrator can see it.
+- **Ports:** lists published container ports and the ports of your services, per device. Only the administrator can see it.
 - **History:** service checks are kept for 7 days, internet measurements for 30.
 - **Restarting the backend signs everyone out.**
 

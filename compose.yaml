@@ -43,5 +43,30 @@ services:
     ports:
       - "8080:80"
 
+  # Reports the ports of all containers once and stops. Ofelia starts it again every day.
+  agent:
+    build: agent
+    container_name: home-dashboard-agent
+    restart: "no"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      AGENT_TOKEN: ${AGENT_TOKEN:-}
+      REPORT_URL: http://backend:8080/api/agent/report
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # The schedule is in agent/ofelia.ini.
+  ofelia:
+    image: mcuadros/ofelia:latest
+    restart: unless-stopped
+    command: daemon --config=/etc/ofelia.ini
+    environment:
+      TZ: Europe/Lisbon
+    volumes:
+      - ./agent/ofelia.ini:/etc/ofelia.ini:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+
 volumes:
   database:

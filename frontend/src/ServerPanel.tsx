@@ -17,7 +17,7 @@ export function ServerPanel() {
   return (
     <section className="card server" aria-labelledby="server-title">
       <div className="card-head">
-        <h2 id="server-title">{data?.computer ?? 'Server'}</h2>
+        <h2 id="server-title">Server</h2>
         {data?.uptimeSeconds != null && !error && <p>Up for {uptime(data.uptimeSeconds)}</p>}
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -30,8 +30,8 @@ export function ServerPanel() {
             detail={`${gb(data.diskUsedBytes)} of ${gb(data.diskTotalBytes)} GB`} />
         </div>
       )}
-      {data && !data.computer && (
-        <p className="hint">These are the values of the machine Docker runs on. Start the agent to see the real computer.</p>
+      {data && (
+        <p className="hint">These are the values of the machine Docker runs on. With Docker Desktop, that is its Linux machine.</p>
       )}
     </section>
   )

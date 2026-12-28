@@ -23,8 +23,6 @@ export type Internet = {
 }
 
 export type ServerStatus = {
-  /** Null when the values come from inside Docker instead of from the agent. */
-  computer: string | null
   cpuPercent: number
   cpuThreads: number
   memoryUsedBytes: number
@@ -33,20 +31,7 @@ export type ServerStatus = {
   diskTotalBytes: number
   uptimeSeconds: number | null
 }
-export type Port = { port: number; container: string | null; openToNetwork: boolean; clients: string[] }
-export type Program = { name: string; system: boolean; internetConnections: number; ports: Port[] }
-export type Network = {
-  /** Null while the agent is not running. */
-  computer: string | null
-  internet: {
-    adapter: string
-    address: string | null
-    gateway: string
-    receiveBytesPerSecond: number | null
-    sendBytesPerSecond: number | null
-  } | null
-  programs: Program[]
-}
+export type ContainerPort = { container: string; port: number; openToNetwork: boolean }
 export type ErrorSource = 'SERVICE' | 'INTERNET' | 'COMPUTER' | 'DASHBOARD'
 export type ErrorEntry = {
   id: number
@@ -114,7 +99,7 @@ export const api = {
   deleteService: (id: number) => request<void>('DELETE', `/services/${id}`),
 
   internet: (range: Range) => request<Internet>('GET', `/internet?range=${range}`),
-  network: () => request<Network>('GET', '/network'),
+  ports: () => request<ContainerPort[]>('GET', '/ports'),
   server: () => request<ServerStatus>('GET', '/server'),
 
   errors: () => request<ErrorEntry[]>('GET', '/errors'),

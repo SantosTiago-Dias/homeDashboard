@@ -41,7 +41,9 @@ export function ErrorPanel() {
         <div className="error-actions">
           <div className="segmented" role="group" aria-label="Show errors from">
             <button aria-pressed={!source} onClick={() => setSource(undefined)}>All</button>
-            {(Object.keys(SOURCES) as ErrorSource[]).map((key) => (
+            {(Object.keys(SOURCES) as ErrorSource[]).filter((key) =>
+              // Windows errors are no longer collected; older ones can still be in the list.
+              key !== 'COMPUTER' || data?.some((entry) => entry.source === key)).map((key) => (
               <button key={key} aria-pressed={source === key} onClick={() => setSource(key)}>{SOURCES[key]}</button>
             ))}
           </div>
